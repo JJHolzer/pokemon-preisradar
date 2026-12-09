@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,5 +66,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub meldet das frische Artefakt manchmal erst Sekunden später ("No artifacts named github-pages"):
+      # kurz warten, bei Fehler ein zweiter Versuch
+      - name: Kurz warten, bis GitHub das Artefakt kennt
+        run: sleep 15
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Vor zweitem Versuch warten
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
